@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>데이터시각화 수업 출석부</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0c10;
+      --card: #111217;
+      --card-2: #151823;
+      --text: #e8edf2;
+      --muted: #9aa3ad;
+      --accent: #8ec5ff;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; background: radial-gradient(1200px 800px at 80% -10%, #1a1f2b 0%, #0b0c10 60%), var(--bg);
+      color: var(--text); font-family: "Noto Sans KR", system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      letter-spacing: -0.2px;
+    }
+    .wrap { max-width: 1100px; margin: 32px auto; padding: 0 20px 60px; }
+    header { display: grid; gap: 10px; margin-bottom: 18px; }
+    h1 { font-weight: 900; font-size: clamp(24px, 3vw, 36px); margin: 0; }
+    .subtitle { color: var(--muted); font-weight: 400; font-size: 14px; }
+    .card { background: linear-gradient(180deg, var(--card) 0%, var(--card-2) 100%); border: 1px solid #23283a; border-radius: var(--radius); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+    .contact { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 16px; }
+    .contact b { font-weight: 700; margin-right: 6px; }
+    .contact a, .contact span { color: var(--text); text-decoration: none; }
+    .contact a:hover { text-decoration: underline; }
+
+    .toolbar { display: flex; gap: 10px; align-items: center; padding: 12px; border-bottom: 1px solid #23283a; position: sticky; top: 0; background: rgba(17,18,23,.9); backdrop-filter: blur(6px); border-top-left-radius: var(--radius); border-top-right-radius: var(--radius); z-index: 2; }
+    .toolbar input[type="search"] { flex: 1; border: 1px solid #2b3146; background: #0f1320; color: var(--text); padding: 10px 12px; border-radius: 10px; outline: none; font-size: 14px; }
+    .toolbar .count { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+    table { width: 100%; border-collapse: collapse; }
+    thead th { position: sticky; top: 52px; background: #0e111a; border-bottom: 1px solid #2b3146; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 10px 12px; text-align: left; z-index: 1; }
+    tbody td { padding: 12px; border-bottom: 1px dashed #2b3146; vertical-align: middle; font-size: 15px; }
+    tbody tr:hover { background: rgba(142,197,255,0.06); }
+    .dept, .year, .stu { font-variant-numeric: tabular-nums; color: #c9d4e0; }
+    .year, .stu { color: #aeb7c2; }
+    .nameCell { position: relative; }
+
+    /* 이름 확대용 기본 스타일 */
+    .name {
+      display: inline-block;
+      font-weight: 700;
+      transition: transform .12s ease, text-shadow .12s ease, color .12s ease;
+      will-change: transform, filter;
+      transform-origin: center center;
+    }
+
+    /* 메일/깃허브 링크 */
+    .link { color: #cfe6ff; text-decoration: none; }
+    .link:hover { text-decoration: underline; }
+
+    /* 반응형 */
+    @media (max-width: 720px) {
+      thead th:nth-child(2), tbody td:nth-child(2) { display: none; } /* 학번 숨김 */
+      thead th:nth-child(3), tbody td:nth-child(3) { display: none; } /* 학년 숨김 */
+      .toolbar { top: 0; }
+      thead th { top: 48px; }
+      tbody td { font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>데이터시각화 수업 출석부</h1>
+      <div class="subtitle">이름 근처로 마우스를 가져가면 이름이 부드럽게 확대됩니다.</div>
+    </header>
+
+    <section class="card" aria-labelledby="contact-title">
+      <div class="contact">
+        <b id="contact-title">담당</b>
+        <span>메일:&nbsp;<a class="link" href="mailto:jazzwine@gmail.com">jazzwine@gmail.com</a></span>
+        <span>깃허브:&nbsp;<a class="link" href="https://github.com/lee-bh" target="_blank" rel="noopener">github.com/lee-bh</a></span>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:16px; overflow:hidden;">
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="이름·학과·학번·메일·깃허브 검색" aria-label="검색" />
+        <div class="count" id="count">0명</div>
+      </div>
+      <div style="overflow:auto; max-height: 70vh;">
+        <table id="roster" aria-describedby="count">
+          <thead>
+            <tr>
+              <th style="width:64px">No.</th>
+              <th>학과</th>
+              <th>학번</th>
+              <th>학년</th>
+              <th>이름</th>
+              <th>메일주소</th>
+              <th>깃허브</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const data = [
+      { no:1, dept:"시각디자인학과", stu:"25510247", year:1, name:"김민지", email:"winner3491@gmail.com", github:"https://github.com/winner3491-debug" },
+      { no:2, dept:"시각디자인학과", stu:"25510248", year:1, name:"김예담", email:"rladpeka0205@gmail.com", github:"https://github.com/rladpeka0205-del" },
+      { no:3, dept:"시각디자인학과", stu:"25512164", year:1, name:"김예진", email:"zimzezin@gmail.com", github:"https://github.com/zimzezin-yap" },
+      { no:4, dept:"시각디자인학과", stu:"25510249", year:1, name:"김채호", email:"hoya991005@gmail.com", github:"https://github.com/chaeho-kim" },
+      { no:5, dept:"시각디자인학과", stu:"25510250", year:1, name:"노러인", email:"leyinlu6@gmail.com", github:"https://github.com/leyinlu6" },
+      { no:6, dept:"시각디자인학과", stu:"24522050", year:1, name:"원유미", email:"nv.quynhu26@gmail.com", github:"https://github.com/nvquynhu26" },
+      { no:7, dept:"시각디자인학과", stu:"25512166", year:1, name:"원티홍한", email:"", github:"" },
+      { no:8, dept:"시각디자인학과", stu:"24510258", year:2, name:"이서진", email:"sj71488@gmail.com", github:"https://github.com/HappyHaeyo" },
+      { no:9, dept:"시각디자인학과", stu:"25510251", year:1, name:"임훈정", email:"godbok25@gmail.com", github:"https://github.com/godbok25" },
+      { no:10, dept:"시각디자인학과", stu:"25510252", year:1, name:"정가현", email:"pingpping2@gmail.com", github:"https://github.com/JeongGahyeon" },
+      { no:11, dept:"산업디자인학과", stu:"25510246", year:1, name:"정예슬", email:"dptmf8622@gmail.com", github:"https://github.com/dptmf8622" },
+      { no:12, dept:"시각디자인학과", stu:"24512150", year:1, name:"정진성", email:"helloteamcjs@gmai.com", github:"https://github.com/helloteamcjs" },
+      { no:13, dept:"시각디자인학과", stu:"24510259", year:2, name:"최엘라", email:"dere041666@naver.com", github:"https://github.com/choiella" },
+      { no:14, dept:"시각디자인학과", stu:"25512168", year:1, name:"카밀라", email:"camisaldiviab.des@gmail.com", github:"https://github.com/cami-sal" },
+      { no:15, dept:"시각디자인학과", stu:"25510254", year:1, name:"코리코바 마디나", email:"miinhwa0212@gmail.com", github:"https://github.com/miinhwa" },
+      { no:16, dept:"시각디자인학과", stu:"25520047", year:1, name:"허연주", email:"dahlia201201@gmail.com", github:"https://github.com/dahlia201201" },
+    ];
+
+    const tbody = document.querySelector('#roster tbody');
+    const count = document.getElementById('count');
+    const search = document.getElementById('search');
+
+    function makeCell(content, className="") {
+      const td = document.createElement('td');
+      if (className) td.className = className;
+      if (content instanceof HTMLElement) td.appendChild(content);
+      else td.textContent = content;
+      return td;
+    }
+
+    function makeLink(href, text) {
+      if (!href) return document.createTextNode('');
+      const a = document.createElement('a');
+      a.href = href;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = text || href.replace(/^https?:\/\//,'');
+      a.className = 'link';
+      return a;
+    }
+
+    function render(list) {
+      tbody.innerHTML = '';
+      list.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.appendChild(makeCell(row.no));
+        tr.appendChild(makeCell(row.dept, 'dept'));
+        tr.appendChild(makeCell(row.stu, 'stu'));
+        tr.appendChild(makeCell(row.year, 'year'));
+
+        const nameEl = document.createElement('span');
+        nameEl.textContent = row.name;
+        nameEl.className = 'name';
+        const nameCell = makeCell(nameEl, 'nameCell');
+        tr.appendChild(nameCell);
+
+        const emailNode = row.email ? makeLink('mailto:' + row.email, row.email) : document.createTextNode('');
+        tr.appendChild(makeCell(emailNode));
+
+        const ghNode = row.github ? makeLink(row.github, row.github.replace('https://', '')) : document.createTextNode('');
+        tr.appendChild(makeCell(ghNode));
+
+        tbody.appendChild(tr);
+      });
+      count.textContent = `${list.length}명`;
+    }
+
+    render(data);
+
+    // 검색 필터링 (이름/학과/학번/메일/깃허브)
+    search.addEventListener('input', () => {
+      const q = search.value.trim().toLowerCase();
+      const filtered = data.filter(r => {
+        const blob = [r.dept, r.stu, r.year, r.name, r.email, r.github].join(' ').toLowerCase();
+        return blob.includes(q);
+      });
+      render(filtered);
+    });
+
+    // ====== 이름 근접 확대 효과 ======
+    // 마우스 포인터와 각 이름(span.name) 사이의 거리로 스케일 계산
+    const maxScaleBoost = 0.65;   // 최대 확대 (기본 1 + 0.65 = 1.65배)
+    const influence = 160;        // 포인터 영향 반경(px)
+
+    function updateProximityScale(e) {
+      const { clientX: mx, clientY: my } = e;
+      document.querySelectorAll('.name').forEach(el => {
+        const rect = el.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = mx - cx;
+        const dy = my - cy;
+        const d = Math.hypot(dx, dy);
+        const t = Math.max(0, (influence - d) / influence); // 0~1
+        const scale = 1 + t * maxScaleBoost;
+        const glow = t * 12;
+        el.style.transform = `scale(${scale})`;
+        el.style.textShadow = glow > 0 ? `0 2px ${glow}px rgba(142,197,255,0.55)` : 'none';
+        el.style.color = t > 0.35 ? '#ffffff' : '';
+      });
+    }
+
+    // 성능 최적화를 위한 rAF 스로틀링
+    let ticking = false;
+    function onMove(e) {
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          updateProximityScale(e);
+          ticking = false;
+        });
+        ticking = true;
+      }
+    }
+
+    // 테이블 스크롤 영역과 전체 문서 모두에 반응
+    document.addEventListener('mousemove', onMove, { passive: true });
+    document.addEventListener('touchmove', (e) => {
+      if (e.touches && e.touches[0]) onMove(e.touches[0]);
+    }, { passive: true });
+
+    // 포커스 접근성: 키보드 포커스시도 약간 확대
+    tbody.addEventListener('focusin', (e) => {
+      if (e.target && e.target.classList && e.target.classList.contains('name')) {
+        e.target.style.transform = 'scale(1.25)';
+      }
+    });
+    tbody.addEventListener('focusout', (e) => {
+      if (e.target && e.target.classList && e.target.classList.contains('name')) {
+        e.target.style.transform = '';
+      }
+    });
+  </script>
+</body>
+</html>
